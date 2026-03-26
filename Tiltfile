@@ -22,7 +22,7 @@ local_resource(
 
 
 docker_build_with_restart(
-  'ride-sharing/api-gateway',
+  'xyliving-be/api-gateway',
   '.',
   entrypoint=['/app/build/api-gateway'],
   dockerfile='./infra/development/docker/api-gateway.Dockerfile',
@@ -40,47 +40,33 @@ k8s_yaml('./infra/development/k8s/api-gateway-deployment.yaml')
 k8s_resource('api-gateway', port_forwards=8081,
              resource_deps=['api-gateway-compile'], labels="services")
 ### End of API Gateway ###
-### Trip Service ###
+### Auth Service ###
 
-# Uncomment once we have a trip service
+auth_compile_cmd = 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o build/auth-service ./services/auth-service/cmd/main.go'
+if os.name == 'nt':
+  auth_compile_cmd = './infra/development/docker/auth-build.bat'
 
-#trip_compile_cmd = 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o build/trip-service ./services/trip-service/cmd/main.go'
-#if os.name == 'nt':
-#  trip_compile_cmd = './infra/development/docker/trip-build.bat'
+local_resource(
+  'auth-service-compile',
+  auth_compile_cmd,
+  deps=['./services/auth-service', './shared'], labels="compiles")
 
-# local_resource(
-#   'trip-service-compile',
-#   trip_compile_cmd,
-#   deps=['./services/trip-service', './shared'], labels="compiles")
-
-# docker_build_with_restart(
-#   'ride-sharing/trip-service',
-#   '.',
-#   entrypoint=['/app/build/trip-service'],
-#   dockerfile='./infra/development/docker/trip-service.Dockerfile',
-#   only=[
-#     './build/trip-service',
-#     './shared',
-#   ],
-#   live_update=[
-#     sync('./build', '/app/build'),
-#     sync('./shared', '/app/shared'),
-#   ],
-# )
-
-# k8s_yaml('./infra/development/k8s/trip-service-deployment.yaml')
-# k8s_resource('trip-service', resource_deps=['trip-service-compile'], labels="services")
-
-### End of Trip Service ###
-### Web Frontend ###
-
-docker_build(
-  'ride-sharing/web',
+docker_build_with_restart(
+  'xyliving-be/auth-service',
   '.',
-  dockerfile='./infra/development/docker/web.Dockerfile',
+  entrypoint=['/app/build/auth-service'],
+  dockerfile='./infra/development/docker/auth-service.Dockerfile',
+  only=[
+    './build/auth-service',
+    './shared',
+  ],
+  live_update=[
+    sync('./build', '/app/build'),
+    sync('./shared', '/app/shared'),
+  ],
 )
 
-k8s_yaml('./infra/development/k8s/web-deployment.yaml')
-k8s_resource('web', port_forwards=3000, labels="frontend")
+k8s_yaml('./infra/development/k8s/auth-service-deployment.yaml')
+k8s_resource('auth-service', resource_deps=['auth-service-compile'], labels="services")
 
-### End of Web Frontend ###
+## End of auth Service ###

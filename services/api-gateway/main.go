@@ -4,7 +4,7 @@ import (
 	"log"
 	"net/http"
 
-	"ride-sharing/shared/env"
+	"xyliving-be/shared/env"
 )
 
 var (
@@ -14,10 +14,24 @@ var (
 func main() {
 	log.Println("Starting API Gateway")
 
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("Hello from API Gateway"))
-	})
+	mux := http.NewServeMux()
 
-	http.ListenAndServe(httpAddr, nil)
+	mux.HandleFunc("GET /", enableCORS(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("Hiloo :)\n"))
+	}))
+
+	mux.HandleFunc("POST /login",enableCORS(handleLogin))
+
+
+	server := &http.Server{
+		Addr: httpAddr,
+		Handler: mux,
+	}
+
+	if err:= server.ListenAndServe(); err != nil {
+		log.Printf("Http server error %v",err)
+	}
+
+
 }

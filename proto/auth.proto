@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package auth.v1;
+
+option go_package = "shared/proto/auth/v1;authv1";
+
+// =========================
+// Service Definition
+// =========================
+service AuthService {
+  rpc Register(RegisterRequest) returns (AuthResponse);
+  rpc Login(LoginRequest) returns (AuthResponse);
+
+  rpc GoogleLogin(GoogleLoginRequest) returns (AuthResponse);
+
+  rpc RefreshToken(RefreshTokenRequest) returns (AuthResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+
+  rpc GetMe(GetMeRequest) returns (GetMeResponse);
+}
+
+// =========================
+// Core Messages
+// =========================
+
+message AuthResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3; // seconds
+
+  User user = 4;
+}
+
+// =========================
+// User Model (DTO, not DB)
+// =========================
+
+message User {
+  string id = 1;
+
+  string email = 2;
+  repeated string roles = 3;
+
+  bool email_verified = 4;
+
+  int64 created_at = 5;
+}
+
+// =========================
+// Register
+// =========================
+
+message RegisterRequest {
+  string email = 1;
+  string password = 2;
+}
+
+// =========================
+// Login (local)
+// =========================
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+// =========================
+// Google Login
+// =========================
+
+message GoogleLoginRequest {
+  string id_token = 1; // from frontend (Google)
+}
+
+// =========================
+// Refresh
+// =========================
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+// =========================
+// Logout
+// =========================
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message LogoutResponse {
+  bool success = 1;
+}
+
+// =========================
+// Get Current User
+// =========================
+
+message GetMeRequest {}
+
+message GetMeResponse {
+  User user = 1;
+}
