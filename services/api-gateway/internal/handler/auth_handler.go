@@ -1,14 +1,12 @@
 package handler
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"xyliving-be/services/api-gateway/internal/grpcclient"
 	"xyliving-be/services/api-gateway/internal/middleware"
 	"xyliving-be/services/api-gateway/internal/response"
 	authv1 "xyliving-be/shared/proto/auth/v1"
-	// "google.golang.org/grpc/metadata"
 )
 
 type AuthHandler struct {
@@ -20,12 +18,17 @@ func NewAuthHandler(c *grpcclient.Clients) *AuthHandler {
 }
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
+//	var req struct {
+//		Email    string `json:"email"`
+//		Password string `json:"password"`
+//	}
+//
+//	json.NewDecoder(r.Body).Decode(&req)
+	var req LoginRequest
 
-	json.NewDecoder(r.Body).Decode(&req)
+	if !DecodeAndValidate(w, r, &req) {
+		return
+	}
 
 	res, err := h.client.Auth.Login(r.Context(), &authv1.LoginRequest{
 		Email:    req.Email,
@@ -41,13 +44,17 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
+//	var req struct {
+//		Email    string `json:"email"`
+//		Password string `json:"password"`
+//	}
+//
+//	json.NewDecoder(r.Body).Decode(&req)
+	var req RegisterRequest
+
+	if !DecodeAndValidate(w, r, &req) {
+		return
 	}
-
-	json.NewDecoder(r.Body).Decode(&req)
-
 	res, err := h.client.Auth.Register(r.Context(), &authv1.RegisterRequest{
 		Email:    req.Email,
 		Password: req.Password,
@@ -62,12 +69,16 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		RefreshToken string `json:"refresh_token"`
+	//var req struct {
+	//	RefreshToken string `json:"refresh_token"`
+	//}
+
+	//json.NewDecoder(r.Body).Decode(&req)
+	var req RefreshRequest
+
+	if !DecodeAndValidate(w, r, &req) {
+		return
 	}
-
-	json.NewDecoder(r.Body).Decode(&req)
-
 	res, err := h.client.Auth.RefreshToken(r.Context(), &authv1.RefreshTokenRequest{
 		RefreshToken: req.RefreshToken,
 	})
