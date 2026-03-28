@@ -1,7 +1,6 @@
 package service
 
 import (
-	"errors"
 	"time"
 	"xyliving-be/services/auth-service/internal/domain"
 	"xyliving-be/services/auth-service/pkg/types"
@@ -71,7 +70,7 @@ func (s *AuthService) RefreshToken(refreshToken string) (string, string, int64, 
 		return "", "", 0, err
 	}
 	if rt == nil {
-		return "", "", 0, errors.New("invalid refresh token")
+		return "", "", 0, domain.ErrInvalidRefreshToken
 	}
 
 	user, err := s.userRepo.GetByID(rt.UserID)
@@ -80,17 +79,17 @@ func (s *AuthService) RefreshToken(refreshToken string) (string, string, int64, 
 	}
 
 	if user.Status != domain.UserStatusActive {
-		return "", "", 0, ErrAccountInactive
+		return "", "", 0, domain.ErrAccountInactive
 	}
 
 	// 3. check revoked
 	if rt.RevokedAt != nil {
-		return "", "", 0, errors.New("refresh token revoked")
+		return "", "", 0, domain.ErrRefreshTokenRevoked
 	}
 
 	// 4. check expiry
 	if time.Now().After(rt.ExpiresAt) {
-		return "", "", 0, errors.New("refresh token expired")
+		return "", "", 0, domain.ErrRefreshTokenExpired
 	}
 
 	// 5. revoke old token (rotation)
@@ -112,7 +111,7 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 	// 1. check existing
 	existing, _ := s.identityRepo.FindByEmail("local", email)
 	if existing != nil {
-		return nil, "", "", 0, errors.New("email already registered")
+		return nil, "", "", 0, domain.ErrDuplicateEmail
 	}
 
 	// 2. hash password
@@ -123,7 +122,7 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 
 	// 3. create user
 	user := &domain.User{
-		Status: domain.UserStatusInactive,
+		Status: domain.UserStatusActive,
 	}
 
 	if err := s.userRepo.Create(user); err != nil {
@@ -145,9 +144,6 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 		return nil, "", "", 0, err
 	}
 
-	// 5. roles (temporary hardcoded)
-//	roles := []string{"user"}
-// assign default role
 	if err := s.roleRepo.AssignRole(user.ID, "user"); err != nil {
 		return nil, "", "", 0, err
 	}
@@ -157,31 +153,6 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 	if err != nil {
 		return nil, "", "", 0, err
 	}
-	// 6. access token
-//	accessToken, expiresIn, err := s.jwtManager.GenerateAccessToken(user.ID, roles)
-//	if err != nil {
-//		return nil, "", "", 0, err
-//	}
-//
-//	// 7. refresh token
-//	refreshToken, err := types.GenerateRandomToken()
-//	if err != nil {
-//		return nil, "", "", 0, err
-//	}
-//
-//	hashToken := types.HashToken(refreshToken)
-//
-//	rt := &domain.RefreshToken{
-//		UserID:    user.ID,
-//		TokenHash: hashToken,
-//		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
-//	}
-//
-//	if err := s.refreshTokenRepo.Create(rt); err != nil {
-//		return nil, "", "", 0, err
-//	}
-//
-//	return user, accessToken, refreshToken, expiresIn, nil
 	access, refresh, exp, err := s.issueTokens(user.ID, roles)
 	if err != nil {
 		return nil, "", "", 0, err
@@ -197,12 +168,12 @@ func (s *AuthService) Login(email, password string) (*domain.User, string, strin
 		return nil, "", "", 0, err
 	}
 	if identity == nil {
-		return nil, "", "", 0, ErrInvalidCredentials
+		return nil, "", "", 0, domain.ErrInvalidCredentials
 	}
 
 	// 2. compare password
 	if identity.PasswordHash == nil {
-		return nil, "", "", 0, ErrInvalidCredentials
+		return nil, "", "", 0, domain.ErrInvalidCredentials
 	}
 
 	err = bcrypt.CompareHashAndPassword(
@@ -210,14 +181,9 @@ func (s *AuthService) Login(email, password string) (*domain.User, string, strin
 		[]byte(password),
 	)
 	if err != nil {
-		return nil, "", "", 0, ErrInvalidCredentials
+		return nil, "", "", 0, domain.ErrInvalidCredentials
 	}
 
-	// 3. get user (we need this now)
-//	user := &domain.User{
-//		ID: identity.UserID,
-//	}
-//
 	// 3.5 cek is active account
 	user, err := s.userRepo.GetByID(identity.UserID)
 	if err != nil {
@@ -225,11 +191,9 @@ func (s *AuthService) Login(email, password string) (*domain.User, string, strin
 	}
 
 	if user.Status != domain.UserStatusActive {
-		return nil, "", "", 0, ErrAccountInactive
+		return nil, "", "", 0, domain.ErrAccountInactive
 	}
-	// later: fetch full user + roles from DB
 
-//	roles := []string{"user"}
 	roles, err := s.roleRepo.GetRolesByUserID(identity.UserID)
 	if err != nil {
 		return nil, "", "", 0, err
@@ -266,17 +230,17 @@ func (s *AuthService) Logout(refreshToken string) error {
 func (s *AuthService) GetMe(accessToken string) (*domain.User, []string, error) {
 	claims, err := s.jwtManager.Verify(accessToken)
 	if err != nil {
-		return nil, nil, errors.New("invalid token")
+		return nil, nil, domain.ErrInvalidToken
 	}
 
 	userID, ok := claims["sub"].(string)
 	if !ok {
-		return nil, nil, errors.New("invalid token")
+		return nil, nil, domain.ErrInvalidToken
 	}
 
 	rolesInterface, ok := claims["roles"].([]interface{})
 	if !ok {
-		return nil, nil, errors.New("invalid token")
+		return nil, nil, domain.ErrInvalidToken
 	}
 
 	var roles []string
