@@ -7,7 +7,9 @@ import (
 	"xyliving-be/services/auth-service/internal/service"
 	authv1 "xyliving-be/shared/proto/auth/v1"
 
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 )
 
 type AuthHandler struct {
@@ -41,7 +43,16 @@ func (h *AuthHandler) Login(
 
 	user, access, refresh, exp, err := h.svc.Login(req.Email, req.Password)
 	if err != nil {
-		return nil, err
+		switch err {
+		case service.ErrInvalidCredentials:
+			return nil, status.Error(codes.Unauthenticated, err.Error())
+
+		case service.ErrAccountInactive:
+			return nil, status.Error(codes.PermissionDenied, err.Error())
+
+		default:
+			return nil, status.Error(codes.Internal, "internal server error")
+		}
 	}
 
 	return &authv1.AuthResponse{
@@ -85,7 +96,17 @@ func (h *AuthHandler) RefreshToken(
 
 	access, refresh, exp, err := h.svc.RefreshToken(req.RefreshToken)
 	if err != nil {
-		return nil, err
+//		return nil, err
+		switch err {
+		case service.ErrInvalidCredentials:
+			return nil, status.Error(codes.Unauthenticated, err.Error())
+
+		case service.ErrAccountInactive:
+			return nil, status.Error(codes.PermissionDenied, err.Error())
+
+		default:
+			return nil, status.Error(codes.Internal, "internal server error")
+		}
 	}
 
 	return &authv1.AuthResponse{

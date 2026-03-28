@@ -20,7 +20,7 @@ import (
 
 func main() {
 	dbURL := os.Getenv("DATABASE_URL")
-	jwtSecret := env.GetString("JWT_SECRET","secret")
+	jwtSecret := env.GetString("JWT_SECRET","rahasia")
 	
 	log.Println(os.Getenv(dbURL))
 
