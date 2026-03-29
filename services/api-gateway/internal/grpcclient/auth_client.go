@@ -10,6 +10,7 @@ import (
 
 type Clients struct {
 	Auth authv1.AuthServiceClient
+	conn *grpc.ClientConn
 }
 
 func NewClients() *Clients {
@@ -22,5 +23,10 @@ func NewClients() *Clients {
 
 	return &Clients{
 		Auth: authClient,
+		conn: conn,
 	}
+}
+
+func (c *Clients) Close() error {
+	return c.conn.Close()
 }

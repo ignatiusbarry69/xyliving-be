@@ -1,17 +1,31 @@
+// @title XYLiving API Gateway
+// @version 1.0
+// @description API Gateway for XYLiving system
+// @host localhost:8081
+// @BasePath /
+//
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
 package main
 
 import (
-	"log"
+	"context"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 	"xyliving-be/services/api-gateway/internal/grpcclient"
 	"xyliving-be/services/api-gateway/internal/handler"
+	"xyliving-be/services/api-gateway/internal/logger"
 	"xyliving-be/services/api-gateway/internal/middleware"
 	"xyliving-be/services/api-gateway/pkg/types"
 	"xyliving-be/shared/env"
-
+	_ "xyliving-be/services/api-gateway/docs"
+	httpSwagger "github.com/swaggo/http-swagger"
 	chimw "github.com/go-chi/chi/v5/middleware"
-
+	"go.uber.org/zap"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
 )
@@ -21,14 +35,15 @@ func main() {
 	jwtManager := types.NewJWTManager(jwtSecret)
 	clients := grpcclient.NewClients()
 	authHandler := handler.NewAuthHandler(clients)
-
+	logger.Init()
+	defer logger.Log.Sync()
 	r := chi.NewRouter()
 	// Chi chimw
 	r.Use(chimw.RequestID) // important for rate limiting
 	r.Use(chimw.RealIP)    // import for rate limiting and analytics and tracing
-	r.Use(chimw.Logger)
 	r.Use(chimw.Recoverer) // recover from crashes
 
+	r.Use(middleware.LoggingMiddleware)
 	r.Use(chimw.Timeout(30 * time.Second))
 
 	// CORS (important for frontend later)
@@ -40,6 +55,7 @@ func main() {
 	}))
 
 	// Routes
+	r.Get("/swagger/*", httpSwagger.WrapHandler)
 	r.Route("/auth", func(r chi.Router) {
 		r.Post("/login", authHandler.Login)
 		r.Post("/register", authHandler.Register)
@@ -47,10 +63,42 @@ func main() {
 
 		//protected route
 		r.With(middleware.AuthMiddleware(jwtManager)).
-			With(middleware.RequireRoles("user")).
+	//		With(middleware.RequireRoles("user")).
 			Get("/me", authHandler.GetMe)
 	})
 
-	log.Println("API Gateway running on :8081")
-	http.ListenAndServe(":8081", r)
+	srv := &http.Server{
+		Addr:    ":8081",
+		Handler: r,
+	}
+	
+	go func() {
+		logger.Log.Info("API Gateway running on :8081")
+
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Log.Fatal("server failed", zap.Error(err))
+		}
+	}()
+
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+
+	<-quit
+	logger.Log.Info("shutting down server...")
+	
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(ctx); err != nil {
+		logger.Log.Error("server forced to shutdown", zap.Error(err))
+	}
+
+	logger.Log.Info("closing grpc connections")
+
+	if err := clients.Close(); err != nil {
+		logger.Log.Error("failed to close grpc connection", zap.Error(err))
+	}
+
+	logger.Log.Info("shutdown complete")
 }

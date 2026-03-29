@@ -2,11 +2,11 @@ package handler
 
 import (
 	"net/http"
-
 	"xyliving-be/services/api-gateway/internal/grpcclient"
 	"xyliving-be/services/api-gateway/internal/middleware"
 	"xyliving-be/services/api-gateway/internal/response"
 	authv1 "xyliving-be/shared/proto/auth/v1"
+
 )
 
 type AuthHandler struct {
@@ -17,13 +17,18 @@ func NewAuthHandler(c *grpcclient.Clients) *AuthHandler {
 	return &AuthHandler{client: c}
 }
 
+// Login godoc
+// @Summary Login user
+// @Description Authenticate user and return access & refresh tokens
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body LoginRequest true "Login request"
+// @Success 200 {object} response.SuccessResponse
+// @Failure 400 {object} response.ErrorResponse
+// @Failure 401 {object} response.ErrorResponse
+// @Router /auth/login [post]
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-//	var req struct {
-//		Email    string `json:"email"`
-//		Password string `json:"password"`
-//	}
-//
-//	json.NewDecoder(r.Body).Decode(&req)
 	var req LoginRequest
 
 	if !DecodeAndValidate(w, r, &req) {
@@ -36,20 +41,36 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	})
 
 	if err != nil {
+
 		response.HandleGRPCError(w, err)
 		return
 	}
 
-	response.JSONSuccess(w, "login successful", res)
+	dto := AuthResponseDTO{
+	AccessToken:  res.AccessToken,
+	RefreshToken: res.RefreshToken,
+	ExpiresIn:    res.ExpiresIn,
+	User: &UserDTO{
+		ID:    res.User.Id,
+		Email: res.User.Email,
+		Roles: res.User.Roles,
+	},
+}
+	response.JSONSuccess(w, "login successful", dto)
 }
 
+// Register godoc
+// @Summary Register user
+// @Description Create a new user account
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body RegisterRequest true "Register request"
+// @Success 200 {object} response.SuccessResponse
+// @Failure 400 {object} response.ErrorResponse
+// @Failure 409 {object} response.ErrorResponse
+// @Router /auth/register [post]
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
-//	var req struct {
-//		Email    string `json:"email"`
-//		Password string `json:"password"`
-//	}
-//
-//	json.NewDecoder(r.Body).Decode(&req)
 	var req RegisterRequest
 
 	if !DecodeAndValidate(w, r, &req) {
@@ -64,16 +85,31 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		response.HandleGRPCError(w, err)
 		return
 	}
-
-	response.JSONSuccess(w, "register successful", res)
+	dto := AuthResponseDTO{
+		AccessToken:  res.AccessToken,
+		RefreshToken: res.RefreshToken,
+		ExpiresIn:    res.ExpiresIn,
+		User: &UserDTO{
+			ID:    res.User.Id,
+			Email: res.User.Email,
+			Roles: res.User.Roles,
+		},
+	}
+	response.JSONSuccess(w, "register successful", dto)
 }
 
+// Refresh godoc
+// @Summary Refresh access token
+// @Description Generate new access & refresh token
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body RefreshRequest true "Refresh request"
+// @Success 200 {object} response.SuccessResponse
+// @Failure 400 {object} response.ErrorResponse
+// @Failure 401 {object} response.ErrorResponse
+// @Router /auth/refresh [post]
 func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
-	//var req struct {
-	//	RefreshToken string `json:"refresh_token"`
-	//}
-
-	//json.NewDecoder(r.Body).Decode(&req)
 	var req RefreshRequest
 
 	if !DecodeAndValidate(w, r, &req) {
@@ -88,14 +124,38 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response.JSONSuccess(w, "token refreshed", res)
+	dto := AuthResponseDTO{
+		AccessToken:  res.AccessToken,
+		RefreshToken: res.RefreshToken,
+		ExpiresIn:    res.ExpiresIn,
+		User: &UserDTO{
+			ID:    res.User.Id,
+			Email: res.User.Email,
+			Roles: res.User.Roles,
+		},
+	}
+	response.JSONSuccess(w, "token refreshed", dto)
 }
 
+// GetMe godoc
+// @Summary Get current user
+// @Description Get user info from JWT token
+// @Tags Auth
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} response.SuccessResponse
+// @Failure 401 {object} response.ErrorResponse
+// @Router /auth/me [get]
 func (h *AuthHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	user, ok := r.Context().Value(middleware.UserContextKey).(*authv1.User)
 	if !ok {
 		response.JSONError(w, http.StatusUnauthorized, "unauthorized", "UNAUTHORIZED")
 		return
 	}
-	response.JSONSuccess(w, "user fetched", user)
+	dto := MeResponseDTO{
+		ID:    user.Id,
+		Roles: user.Roles,
+	}
+
+	response.JSONSuccess(w, "user fetched", dto)
 }

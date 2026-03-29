@@ -13,3 +13,22 @@ type RegisterRequest struct {
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token" validate:"required"`
 }
+
+
+type AuthResponseDTO struct {
+	AccessToken  string   `json:"access_token"`
+	RefreshToken string   `json:"refresh_token"`
+	ExpiresIn    int64    `json:"expires_in"`
+	User         *UserDTO  `json:"user,omitempty"`
+}
+
+type MeResponseDTO struct {
+	ID    string   `json:"id"`
+	Roles []string `json:"roles"`
+}
+
+type UserDTO struct {
+	ID    string   `json:"id"`
+	Email string   `json:"email"`
+	Roles []string `json:"roles"`
+}
