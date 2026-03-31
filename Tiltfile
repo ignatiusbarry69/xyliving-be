@@ -1,5 +1,17 @@
+# Load helm support extension
+load('ext://helm_resource', 'helm_resource')
 # Load the restart_process extension
 load('ext://restart_process', 'docker_build_with_restart')
+
+# Redis (via Helm)
+helm_resource(
+  name='redis',
+  chart='bitnami/redis',
+  flags=[
+    '--set', 'auth.enabled=false',
+    '--set', 'master.persistence.enabled=false',
+  ],
+)
 
 ### K8s Config ###
 

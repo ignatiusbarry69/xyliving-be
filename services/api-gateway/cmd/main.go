@@ -16,22 +16,26 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "xyliving-be/services/api-gateway/docs"
+	"xyliving-be/services/api-gateway/internal/config"
 	"xyliving-be/services/api-gateway/internal/grpcclient"
 	"xyliving-be/services/api-gateway/internal/handler"
+	"xyliving-be/services/api-gateway/internal/infrastructure/redis"
 	"xyliving-be/services/api-gateway/internal/logger"
 	"xyliving-be/services/api-gateway/internal/middleware"
 	"xyliving-be/services/api-gateway/pkg/types"
-	"xyliving-be/shared/env"
-	_ "xyliving-be/services/api-gateway/docs"
-	httpSwagger "github.com/swaggo/http-swagger"
-	chimw "github.com/go-chi/chi/v5/middleware"
-	"go.uber.org/zap"
+
 	"github.com/go-chi/chi/v5"
+	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	httpSwagger "github.com/swaggo/http-swagger"
+	"go.uber.org/zap"
 )
 
 func main() {
-	jwtSecret := env.GetString("JWT_SECRET","rahasia")
+	cfg := config.Load()
+	rdb := redis.NewRedis(cfg.RedisAddr)
+	jwtSecret := cfg.JWTSecret
 	jwtManager := types.NewJWTManager(jwtSecret)
 	clients := grpcclient.NewClients()
 	authHandler := handler.NewAuthHandler(clients)
@@ -57,6 +61,8 @@ func main() {
 	// Routes
 	r.Get("/swagger/*", httpSwagger.WrapHandler)
 	r.Route("/auth", func(r chi.Router) {
+		r.Use(middleware.RateLimiter(rdb, 5, time.Minute))
+		
 		r.Post("/login", authHandler.Login)
 		r.Post("/register", authHandler.Register)
 		r.Post("/refresh", authHandler.Refresh)
@@ -68,7 +74,7 @@ func main() {
 	})
 
 	srv := &http.Server{
-		Addr:    ":8081",
+		Addr:    cfg.AppPort,
 		Handler: r,
 	}
 	
