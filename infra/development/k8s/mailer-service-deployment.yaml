@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailer-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mailer-service
+  template:
+    metadata:
+      labels:
+        app: mailer-service
+    spec:
+      containers:
+        - name: mailer-service
+          image: xyliving-be/mailer-service
+          env:
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: msg-broker-secret
+                  key: RABBITMQ_URL
+            - name: SMTP_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: mailer-secret
+                  key: SMTP_HOST
+            - name: SMTP_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: mailer-secret
+                  key: SMTP_PORT
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mailer-secret
+                  key: SMTP_USER
+            - name: SMTP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: mailer-secret
+                  key: SMTP_PASS
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "100m"
+            limits:
+              memory: "128Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+data:
+  SMTP_HOST: c2FuZGJveC5zbXRwLm1haWx0cmFwLmlv
+  SMTP_PASS: Mjk5MDAyYTlmNTI4OTQ=
+  SMTP_PORT: MjUyNQ==
+  SMTP_USER: NDcwMzQ0NzJmYWM2NGI=
+kind: Secret
+metadata:
+  name: mailer-secret
+---

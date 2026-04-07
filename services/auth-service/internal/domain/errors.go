@@ -12,5 +12,6 @@ var (
 	ErrRefreshTokenRevoked = errors.New("refresh token revoked")
 	ErrRefreshTokenExpired = errors.New("refresh token expired")
 	ErrInvalidRefreshToken = errors.New("invalid refresh token")
+	ErrTokenAlreadyUsed = errors.New("token already used")
 )
 

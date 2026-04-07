@@ -14,6 +14,6 @@ func Load() *Config {
 		AppPort:     env.GetString("APP_PORT", ":8081"),
 		AuthGRPCURL: env.GetString("AUTH_GRPC_URL", "auth-service:9093"),
 		JWTSecret:   env.GetString("JWT_SECRET", "rahasia"),
-		RedisAddr:   env.GetString("REDIS_ADDR", "localhost:6379"),
+		RedisAddr:   env.GetString("REDIS_ADDR", ":6379"),
 	}
 }

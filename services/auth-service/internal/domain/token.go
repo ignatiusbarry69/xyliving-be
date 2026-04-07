@@ -10,3 +10,13 @@ type RefreshToken struct {
 	CreatedAt time.Time
 	RevokedAt *time.Time
 }
+
+type VerificationToken struct {
+	ID         string
+	UserID     string
+	TokenHash  string
+	Purpose    string
+	ExpiresAt  time.Time
+	UsedAt     *time.Time
+	CreatedAt  time.Time
+}

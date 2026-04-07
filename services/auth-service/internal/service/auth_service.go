@@ -1,6 +1,7 @@
 package service
 
 import (
+	"log"
 	"time"
 	"xyliving-be/services/auth-service/internal/domain"
 	"xyliving-be/services/auth-service/pkg/types"
@@ -13,6 +14,8 @@ type AuthService struct {
 	identityRepo      domain.IdentityRepository
 	refreshTokenRepo  domain.RefreshTokenRepository
 	roleRepo     	  domain.RoleRepository
+	verificationRepo  domain.VerificationTokenRepository
+	publisher         domain.EventPublisher
 	jwtManager        *types.JWTManager
 }
 
@@ -21,6 +24,8 @@ func NewAuthService(
 	identityRepo domain.IdentityRepository,
 	refreshTokenRepo domain.RefreshTokenRepository,
 	roleRepo domain.RoleRepository,
+	verificationRepo  domain.VerificationTokenRepository,
+	publisher         domain.EventPublisher,
 	jwtManager *types.JWTManager,
 ) *AuthService {
 	return &AuthService{
@@ -28,6 +33,8 @@ func NewAuthService(
 		identityRepo:     identityRepo,
 		refreshTokenRepo: refreshTokenRepo,
 		roleRepo: 		  roleRepo,
+		verificationRepo: verificationRepo,
+		publisher: 		  publisher,
 		jwtManager:       jwtManager,
 	}
 }
@@ -122,7 +129,7 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 
 	// 3. create user
 	user := &domain.User{
-		Status: domain.UserStatusActive,
+		Status: domain.UserStatusInactive,
 	}
 
 	if err := s.userRepo.Create(user); err != nil {
@@ -146,6 +153,35 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 
 	if err := s.roleRepo.AssignRole(user.ID, "user"); err != nil {
 		return nil, "", "", 0, err
+	}
+
+	// 6. generate verification token
+	rawToken, tokenHash, err := types.GenerateVerificationToken()
+	if err != nil {
+		return nil, "", "", 0, err
+	}
+
+	// 7. store token (HASH ONLY)
+	err = s.verificationRepo.Create(&domain.VerificationToken{
+		UserID:    user.ID,
+		TokenHash: tokenHash,
+		Purpose:   "email_activation",
+		ExpiresAt: time.Now().Add(24 * time.Hour),
+	})
+	if err != nil {
+		return nil, "", "", 0, err
+	}
+	log.Println("DEBUG: about to publish user.registered")
+	// 8. ublish event (DO NOT FAIL REGISTER)
+	if s.publisher != nil {
+		log.Println("DEBUG: publisher exists")
+		log.Printf("DEBUG: publisher type = %T\n", s.publisher)
+		err = s.publisher.PublishUserRegistered(user.ID, email, rawToken)
+		if err != nil {
+			log.Println("failed to publish user.registered:", err)
+		}
+	}else{
+		log.Println("DEBUG: publisher is NIL")
 	}
 
 	// fetch roles

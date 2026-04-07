@@ -14,3 +14,12 @@ func GenerateRandomToken() (string, error) {
 
 	return base64.URLEncoding.EncodeToString(b), nil
 }
+
+func GenerateVerificationToken() (string, string, error) {
+	raw, err := GenerateRandomToken()
+	if err != nil {
+		return "", "", err
+	}
+	hash := HashToken(raw)
+	return raw, hash, nil
+}

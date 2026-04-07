@@ -21,4 +21,8 @@ type RoleRepository interface {
 	AssignRole(userID string, roleName string) error
 }
 
-
+type VerificationTokenRepository interface {
+	Create(token *VerificationToken) error
+	FindValid(hash, purpose string) (*VerificationToken, error)
+	MarkUsed(id string) error
+}

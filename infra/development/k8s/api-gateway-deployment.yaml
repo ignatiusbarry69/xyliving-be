@@ -32,7 +32,10 @@ spec:
                   key: GATEWAY_HTTP_ADDR
                   name: app-config
             - name: REDIS_ADDR
-              value: redis-master:6379
+              valueFrom:
+                configMapKeyRef:
+                  key: REDIS_ADDR
+                  name: app-config
 ---
 apiVersion: v1
 kind: Service

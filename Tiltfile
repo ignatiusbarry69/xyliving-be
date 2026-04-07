@@ -11,8 +11,23 @@ helm_resource(
     '--set', 'auth.enabled=false',
     '--set', 'master.persistence.enabled=false',
   ],
+  labels="infra"
 )
 
+k8s_yaml('./infra/development/k8s/msg-broker-deployment.yaml')
+k8s_resource(
+  'rabbitmq',
+  port_forwards=15672,
+  labels="infra"
+)
+#helm_resource(
+#    'rabbitmq',
+#    chart='bitnami/rabbitmq',
+#    flags=[
+#        '-f', './infra/development/rabbit_values.yaml'
+#    ],
+#    port_forwards='15672:15672'
+#)
 ### K8s Config ###
 
 # Uncomment to use secrets
@@ -82,3 +97,34 @@ k8s_yaml('./infra/development/k8s/auth-service-deployment.yaml')
 k8s_resource('auth-service', resource_deps=['auth-service-compile'], labels="services")
 
 ## End of auth Service ###
+
+### Mailer Service ###
+
+mailer_compile_cmd = 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o build/mailer-service ./services/mailer-service/cmd/main.go'
+if os.name == 'nt':
+  mailer_compile_cmd = './infra/development/docker/mailer-build.bat'
+
+local_resource(
+  'mailer-service-compile',
+  mailer_compile_cmd,
+  deps=['./services/mailer-service', './shared'], labels="compiles")
+
+docker_build_with_restart(
+  'xyliving-be/mailer-service',
+  '.',
+  entrypoint=['/app/build/mailer-service'],
+  dockerfile='./infra/development/docker/mailer-service.Dockerfile',
+  only=[
+    './build/mailer-service',
+    './shared',
+  ],
+  live_update=[
+    sync('./build', '/app/build'),
+    sync('./shared', '/app/shared'),
+  ],
+)
+
+k8s_yaml('./infra/development/k8s/mailer-service-deployment.yaml')
+k8s_resource('mailer-service', resource_deps=['mailer-service-compile'], labels="services")
+
+## End of mailer Service ###
