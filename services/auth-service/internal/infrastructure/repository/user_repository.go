@@ -39,3 +39,13 @@ func (r *userRepo) GetByID(id string) (*domain.User, error) {
 
 	return &u, nil
 }
+
+func (r *userRepo) UpdateStatus(userID string, status domain.UserStatus) error {
+	query := `
+	UPDATE users
+	SET status = $2
+	WHERE id = $1
+	`
+	_, err := r.db.Exec(query, userID, status)
+	return err
+}

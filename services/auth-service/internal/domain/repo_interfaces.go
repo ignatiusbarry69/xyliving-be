@@ -3,6 +3,7 @@ package domain
 type UserRepository interface {
 	Create(user *User) error
 	GetByID(id string) (*User, error)
+	UpdateStatus(userID string, status UserStatus) error	
 }
 
 type IdentityRepository interface {

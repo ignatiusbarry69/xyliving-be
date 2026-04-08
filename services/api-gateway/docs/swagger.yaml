@@ -162,6 +162,29 @@ paths:
       summary: Register user
       tags:
       - Auth
+  /auth/verify:
+    get:
+      description: Verify email using token
+      parameters:
+      - description: Verification token
+        in: query
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Verify user account
+      tags:
+      - Auth
 securityDefinitions:
   BearerAuth:
     in: header

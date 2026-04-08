@@ -17,6 +17,9 @@ service AuthService {
   rpc Logout(LogoutRequest) returns (LogoutResponse);
 
   rpc GetMe(GetMeRequest) returns (GetMeResponse);
+
+  rpc VerifyAccount(VerifyAccountRequest) returns (VerifyAccountResponse);
+  //rpc ResendVerification(ResendVerificationRequest) returns (ResendVerificationResponse);
 }
 
 // =========================
@@ -100,4 +103,16 @@ message GetMeRequest {}
 
 message GetMeResponse {
   User user = 1;
+}
+
+
+// =========================
+// Verify Account
+// =========================
+message VerifyAccountRequest {
+  string token = 1;
+}
+
+message VerifyAccountResponse {
+  bool success = 1;
 }

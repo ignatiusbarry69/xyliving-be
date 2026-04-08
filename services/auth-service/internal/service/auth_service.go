@@ -156,7 +156,7 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 	}
 
 	// 6. generate verification token
-	_, hashedVerif, err := types.GenerateVerificationToken()
+	rawVerif, hashedVerif, err := types.GenerateVerificationToken()
 	if err != nil {
 		return nil, "", "", "", 0, err
 	}
@@ -165,7 +165,7 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 	err = s.verificationRepo.Create(&domain.VerificationToken{
 		UserID:    user.ID,
 		TokenHash: hashedVerif,
-		Purpose:   "email_activation",
+		Purpose:   "email_verification",
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 	})
 	if err != nil {
@@ -194,7 +194,7 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 		return nil, "", "", "", 0, err
 	}
 
-	return user, access, refresh, hashedVerif, exp, nil
+	return user, access, refresh, rawVerif, exp, nil
 }
 
 func (s *AuthService) Login(email, password string) (*domain.User, string, string, int64, error) {
@@ -289,4 +289,33 @@ func (s *AuthService) GetMe(accessToken string) (*domain.User, []string, error) 
 	}
 
 	return user, roles, nil
+}
+
+func (s *AuthService) VerifyAccount(token string) error {
+	hash := types.HashToken(token)
+
+	record, err := s.verificationRepo.FindValid(
+		hash,
+		"email_verification",
+	)
+	if err != nil {
+		return err
+	}
+
+	// activate user
+	err = s.userRepo.UpdateStatus(
+		record.UserID,
+		domain.UserStatusActive,
+	)
+	if err != nil {
+		return err
+	}
+
+	// mark token used
+	err = s.verificationRepo.MarkUsed(record.ID)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

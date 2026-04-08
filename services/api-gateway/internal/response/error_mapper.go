@@ -31,7 +31,7 @@ func HandleGRPCError(w http.ResponseWriter, err error) {
 
 	case codes.AlreadyExists:
 		JSONError(w, http.StatusConflict, st.Message(), "ALREADY_EXISTS")
-		
+
 	case codes.FailedPrecondition:
 		JSONError(w, http.StatusPreconditionFailed, st.Message(), "FAILED_PRECONDITION")
 		

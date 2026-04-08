@@ -87,6 +87,21 @@ func (h *AuthHandler) Register(
 	}, nil
 }
 
+func (h *AuthHandler) VerifyAccount(
+	ctx context.Context,
+	req *authv1.VerifyAccountRequest,
+) (*authv1.VerifyAccountResponse, error) {
+
+	err := h.svc.VerifyAccount(req.Token)
+	if err != nil {
+		return nil, MapServiceErrorToGRPC(err)
+	}
+
+//	h.pub.PublishAccountCreated(ctx, user.ID, req.Email, hashedVerif)
+	return &authv1.VerifyAccountResponse{
+		Success: true,
+	}, nil
+}
 func (h *AuthHandler) RefreshToken(
 	ctx context.Context,
 	req *authv1.RefreshTokenRequest,

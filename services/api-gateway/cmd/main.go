@@ -67,6 +67,8 @@ func main() {
 		r.Post("/register", authHandler.Register)
 		r.Post("/refresh", authHandler.Refresh)
 
+		r.Get("/verify", authHandler.VerifyAccount)
+
 		//protected route
 		r.With(middleware.AuthMiddleware(jwtManager)).
 	//		With(middleware.RequireRoles("user")).

@@ -61,7 +61,7 @@ func (r *verificationTokenRepository) FindValid(hash, purpose string) (*domain.V
 	)
 
 	if err == sql.ErrNoRows {
-		return nil, nil
+		return nil, domain.ErrUserNotFound 
 	}
 	if err != nil {
 		return nil, err

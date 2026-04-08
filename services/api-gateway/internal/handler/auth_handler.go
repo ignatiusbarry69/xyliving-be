@@ -98,6 +98,41 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	response.JSONSuccess(w, "register successful", dto)
 }
 
+// VerifyAccount godoc
+// @Summary Verify user account
+// @Description Verify email using token
+// @Tags Auth
+// @Produce json
+// @Param token query string true "Verification token"
+// @Success 200 {object} response.SuccessResponse
+// @Failure 400 {object} response.ErrorResponse
+// @Router /auth/verify [get]
+func (h *AuthHandler) VerifyAccount(w http.ResponseWriter, r *http.Request) {
+	token := r.URL.Query().Get("token")
+
+	if token == "" {
+		response.JSONError(w, http.StatusBadRequest, "token is required", "BAD_REQUEST")
+		return
+	}
+
+	res, err := h.client.Auth.VerifyAccount(r.Context(), &authv1.VerifyAccountRequest{
+		Token: token,
+	})
+
+	if err != nil {
+		response.HandleGRPCError(w, err)
+		return
+	}
+
+	if !res.Success {
+		response.JSONError(w, http.StatusBadRequest, "verification failed", "VERIFY_FAILED")
+		return
+	}
+
+	response.JSONSuccess(w, "account verified", nil)
+}
+
+
 // Refresh godoc
 // @Summary Refresh access token
 // @Description Generate new access & refresh token

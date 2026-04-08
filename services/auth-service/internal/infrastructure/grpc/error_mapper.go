@@ -29,6 +29,9 @@ func MapServiceErrorToGRPC(err error) error {
 	case errors.Is(err, domain.ErrInvalidToken):
 		return status.Error(codes.Unauthenticated, err.Error())
 		
+	case errors.Is(err, domain.ErrTokenAlreadyUsed):
+		return status.Error(codes.AlreadyExists, err.Error())
+
 	case errors.Is(err, domain.ErrRefreshTokenRevoked):
 		return status.Error(codes.Unauthenticated, err.Error())
 		
