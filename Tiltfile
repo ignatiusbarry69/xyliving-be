@@ -20,14 +20,7 @@ k8s_resource(
   port_forwards=15672,
   labels="infra"
 )
-#helm_resource(
-#    'rabbitmq',
-#    chart='bitnami/rabbitmq',
-#    flags=[
-#        '-f', './infra/development/rabbit_values.yaml'
-#    ],
-#    port_forwards='15672:15672'
-#)
+
 ### K8s Config ###
 
 # Uncomment to use secrets
@@ -65,7 +58,7 @@ docker_build_with_restart(
 
 k8s_yaml('./infra/development/k8s/api-gateway-deployment.yaml')
 k8s_resource('api-gateway', port_forwards=8081,
-             resource_deps=['api-gateway-compile'], labels="services")
+             resource_deps=['api-gateway-compile', 'redis'], labels="services")
 ### End of API Gateway ###
 ### Auth Service ###
 
@@ -94,7 +87,7 @@ docker_build_with_restart(
 )
 
 k8s_yaml('./infra/development/k8s/auth-service-deployment.yaml')
-k8s_resource('auth-service', resource_deps=['auth-service-compile'], labels="services")
+k8s_resource('auth-service', resource_deps=['auth-service-compile', 'rabbitmq'], labels="services")
 
 ## End of auth Service ###
 
@@ -125,6 +118,6 @@ docker_build_with_restart(
 )
 
 k8s_yaml('./infra/development/k8s/mailer-service-deployment.yaml')
-k8s_resource('mailer-service', resource_deps=['mailer-service-compile'], labels="services")
+k8s_resource('mailer-service', resource_deps=['mailer-service-compile', 'rabbitmq'], labels="services")
 
 ## End of mailer Service ###

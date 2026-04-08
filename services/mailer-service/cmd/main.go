@@ -1,29 +1,49 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
-
-	"xyliving-be/services/mailer-service/internal/handler"
-	"xyliving-be/services/mailer-service/internal/infrastructure/messaging"
+	"os/signal"
+	"syscall"
+	"xyliving-be/services/mailer-service/internal/config"
+	"xyliving-be/services/mailer-service/internal/infrastructure/events"
+	"xyliving-be/shared/messaging"
 )
 
 func main() {
-	rabbitURL := os.Getenv("RABBITMQ_URL")
 
-	consumer, err := messaging.NewConsumer(rabbitURL)
+	cfg := config.Load()
+	rabbitURL := cfg.MqUrl
+	log.Printf("rmqurl: "+rabbitURL)
+	
+	authHandler := events.NewAuthHandler()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	go func() {
+		sigCh := make(chan os.Signal, 1)
+		signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+		<-sigCh
+		cancel()
+	}()
+	
+	rabbitmq, err := messaging.NewRabbitMQ(rabbitURL)
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer rabbitmq.Close()
 
-	if err := consumer.Setup(); err != nil {
-		log.Fatal(err)
-	}
+	log.Println("Starting RabbitMQ connection")
 
-	userHandler := handler.NewUserHandler()
+	consumer := events.NewAuthConsumer(rabbitmq)
+	go func() {
+		if err := consumer.Listen(authHandler); err != nil {
+			log.Fatalf("Failed to listen to the message: %v", err)
+		}
+	}()
 
-	err = consumer.Consume(userHandler.HandleUserRegistered)
-	if err != nil {
-		log.Fatal(err)
-	}
+	<-ctx.Done()
+	log.Println("Shutting down the server...")
 }

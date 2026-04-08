@@ -15,7 +15,7 @@ type AuthService struct {
 	refreshTokenRepo  domain.RefreshTokenRepository
 	roleRepo     	  domain.RoleRepository
 	verificationRepo  domain.VerificationTokenRepository
-	publisher         domain.EventPublisher
+//	publisher         domain.EventPublisher
 	jwtManager        *types.JWTManager
 }
 
@@ -25,7 +25,7 @@ func NewAuthService(
 	refreshTokenRepo domain.RefreshTokenRepository,
 	roleRepo domain.RoleRepository,
 	verificationRepo  domain.VerificationTokenRepository,
-	publisher         domain.EventPublisher,
+//	publisher         domain.EventPublisher,
 	jwtManager *types.JWTManager,
 ) *AuthService {
 	return &AuthService{
@@ -34,7 +34,7 @@ func NewAuthService(
 		refreshTokenRepo: refreshTokenRepo,
 		roleRepo: 		  roleRepo,
 		verificationRepo: verificationRepo,
-		publisher: 		  publisher,
+	//	publisher: 		  publisher,
 		jwtManager:       jwtManager,
 	}
 }
@@ -114,17 +114,17 @@ func (s *AuthService) RefreshToken(refreshToken string) (string, string, int64, 
 	return s.issueTokens(rt.UserID, roles)
 }
 
-func (s *AuthService) Register(email, password string) (*domain.User, string, string, int64, error) {
+func (s *AuthService) Register(email, password string) (*domain.User, string, string, string, int64, error) {
 	// 1. check existing
 	existing, _ := s.identityRepo.FindByEmail("local", email)
 	if existing != nil {
-		return nil, "", "", 0, domain.ErrDuplicateEmail
+		return nil, "", "", "", 0, domain.ErrDuplicateEmail
 	}
 
 	// 2. hash password
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return nil, "", "", 0, err
+		return nil, "", "", "", 0, err
 	}
 
 	// 3. create user
@@ -133,7 +133,7 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 	}
 
 	if err := s.userRepo.Create(user); err != nil {
-		return nil, "", "", 0, err
+		return nil, "", "", "", 0, err
 	}
 
 	// 4. identity
@@ -148,53 +148,53 @@ func (s *AuthService) Register(email, password string) (*domain.User, string, st
 	}
 
 	if err := s.identityRepo.Create(identity); err != nil {
-		return nil, "", "", 0, err
+		return nil, "", "", "", 0, err
 	}
 
 	if err := s.roleRepo.AssignRole(user.ID, "user"); err != nil {
-		return nil, "", "", 0, err
+		return nil, "", "", "", 0, err
 	}
 
 	// 6. generate verification token
-	rawToken, tokenHash, err := types.GenerateVerificationToken()
+	_, hashedVerif, err := types.GenerateVerificationToken()
 	if err != nil {
-		return nil, "", "", 0, err
+		return nil, "", "", "", 0, err
 	}
 
 	// 7. store token (HASH ONLY)
 	err = s.verificationRepo.Create(&domain.VerificationToken{
 		UserID:    user.ID,
-		TokenHash: tokenHash,
+		TokenHash: hashedVerif,
 		Purpose:   "email_activation",
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 	})
 	if err != nil {
-		return nil, "", "", 0, err
+		return nil, "", "", "", 0, err
 	}
 	log.Println("DEBUG: about to publish user.registered")
 	// 8. ublish event (DO NOT FAIL REGISTER)
-	if s.publisher != nil {
-		log.Println("DEBUG: publisher exists")
-		log.Printf("DEBUG: publisher type = %T\n", s.publisher)
-		err = s.publisher.PublishUserRegistered(user.ID, email, rawToken)
-		if err != nil {
-			log.Println("failed to publish user.registered:", err)
-		}
-	}else{
-		log.Println("DEBUG: publisher is NIL")
-	}
+	//if s.publisher != nil {
+	//	log.Println("DEBUG: publisher exists")
+	//	log.Printf("DEBUG: publisher type = %T\n", s.publisher)
+	//	err = s.publisher.PublishUserRegistered(user.ID, email, rawToken)
+	//	if err != nil {
+	//		log.Println("failed to publish user.registered:", err)
+	//	}
+	//}else{
+	//	log.Println("DEBUG: publisher is NIL")
+	//}
 
 	// fetch roles
 	roles, err := s.roleRepo.GetRolesByUserID(user.ID)
 	if err != nil {
-		return nil, "", "", 0, err
+		return nil, "", "", "", 0, err
 	}
 	access, refresh, exp, err := s.issueTokens(user.ID, roles)
 	if err != nil {
-		return nil, "", "", 0, err
+		return nil, "", "", "", 0, err
 	}
 
-	return user, access, refresh, exp, nil
+	return user, access, refresh, hashedVerif, exp, nil
 }
 
 func (s *AuthService) Login(email, password string) (*domain.User, string, string, int64, error) {

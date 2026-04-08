@@ -1,11 +1,8 @@
-package contracts
+package messaging
 
 const (
-	// User domain events
-	UserRegistered = "user.registered"
-	UserActivated  = "user.activated"
+	ActivateAccountQueue = "activate_user_account"
 )
-
 
 
 type UserRegisteredData struct {

@@ -4,19 +4,27 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"xyliving-be/services/auth-service/internal/events"
 	"xyliving-be/services/auth-service/internal/service"
 	authv1 "xyliving-be/shared/proto/auth/v1"
 
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 )
 
 type AuthHandler struct {
 	authv1.UnimplementedAuthServiceServer
 	svc *service.AuthService
+	pub *events.AuthEventPublisher
 }
 
-func NewAuthHandler(svc *service.AuthService) *AuthHandler {
-	return &AuthHandler{svc: svc}
+func NewAuthHandler(server *grpc.Server, svc *service.AuthService, publisher *events.AuthEventPublisher) *AuthHandler {
+	handler := &AuthHandler{
+		svc: svc,
+		pub: publisher,
+	}
+	authv1.RegisterAuthServiceServer(server, handler)
+	return handler
 }
 
 func (h *AuthHandler) Logout(
@@ -61,11 +69,12 @@ func (h *AuthHandler) Register(
 	req *authv1.RegisterRequest,
 ) (*authv1.AuthResponse, error) {
 
-	user, access, refresh, exp, err := h.svc.Register(req.Email, req.Password)
+	user, access, refresh, hashedVerif, exp, err := h.svc.Register(req.Email, req.Password)
 	if err != nil {
 		return nil, MapServiceErrorToGRPC(err)
 	}
 
+	h.pub.PublishAccountCreated(ctx, user.ID, req.Email, hashedVerif)
 	return &authv1.AuthResponse{
 		AccessToken:  access,
 		RefreshToken: refresh,
