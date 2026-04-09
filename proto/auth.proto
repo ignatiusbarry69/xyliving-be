@@ -19,7 +19,7 @@ service AuthService {
   rpc GetMe(GetMeRequest) returns (GetMeResponse);
 
   rpc VerifyAccount(VerifyAccountRequest) returns (VerifyAccountResponse);
-  //rpc ResendVerification(ResendVerificationRequest) returns (ResendVerificationResponse);
+  rpc ResendVerification(ResendVerificationRequest) returns (ResendVerificationResponse);
 }
 
 // =========================
@@ -114,5 +114,16 @@ message VerifyAccountRequest {
 }
 
 message VerifyAccountResponse {
+  bool success = 1;
+}
+
+// =========================
+// Verify Account
+// =========================
+message ResendVerificationRequest{
+  string email = 1;
+}
+
+message ResendVerificationResponse{
   bool success = 1;
 }

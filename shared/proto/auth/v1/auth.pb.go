@@ -616,6 +616,97 @@ func (x *VerifyAccountResponse) GetSuccess() bool {
 	return false
 }
 
+// =========================
+// Verify Account
+// =========================
+type ResendVerificationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResendVerificationRequest) Reset() {
+	*x = ResendVerificationRequest{}
+	mi := &file_auth_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResendVerificationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResendVerificationRequest) ProtoMessage() {}
+
+func (x *ResendVerificationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResendVerificationRequest.ProtoReflect.Descriptor instead.
+func (*ResendVerificationRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ResendVerificationRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type ResendVerificationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResendVerificationResponse) Reset() {
+	*x = ResendVerificationResponse{}
+	mi := &file_auth_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResendVerificationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResendVerificationResponse) ProtoMessage() {}
+
+func (x *ResendVerificationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResendVerificationResponse.ProtoReflect.Descriptor instead.
+func (*ResendVerificationResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ResendVerificationResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
 var File_auth_proto protoreflect.FileDescriptor
 
 const file_auth_proto_rawDesc = "" +
@@ -655,7 +746,11 @@ const file_auth_proto_rawDesc = "" +
 	"\x14VerifyAccountRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"1\n" +
 	"\x15VerifyAccountResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\xcc\x03\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"1\n" +
+	"\x19ResendVerificationRequest\x12\x14\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email\"6\n" +
+	"\x1aResendVerificationResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\xab\x04\n" +
 	"\vAuthService\x12;\n" +
 	"\bRegister\x12\x18.auth.v1.RegisterRequest\x1a\x15.auth.v1.AuthResponse\x125\n" +
 	"\x05Login\x12\x15.auth.v1.LoginRequest\x1a\x15.auth.v1.AuthResponse\x12A\n" +
@@ -663,7 +758,8 @@ const file_auth_proto_rawDesc = "" +
 	"\fRefreshToken\x12\x1c.auth.v1.RefreshTokenRequest\x1a\x15.auth.v1.AuthResponse\x129\n" +
 	"\x06Logout\x12\x16.auth.v1.LogoutRequest\x1a\x17.auth.v1.LogoutResponse\x126\n" +
 	"\x05GetMe\x12\x15.auth.v1.GetMeRequest\x1a\x16.auth.v1.GetMeResponse\x12N\n" +
-	"\rVerifyAccount\x12\x1d.auth.v1.VerifyAccountRequest\x1a\x1e.auth.v1.VerifyAccountResponseB\x1dZ\x1bshared/proto/auth/v1;authv1b\x06proto3"
+	"\rVerifyAccount\x12\x1d.auth.v1.VerifyAccountRequest\x1a\x1e.auth.v1.VerifyAccountResponse\x12]\n" +
+	"\x12ResendVerification\x12\".auth.v1.ResendVerificationRequest\x1a#.auth.v1.ResendVerificationResponseB\x1dZ\x1bshared/proto/auth/v1;authv1b\x06proto3"
 
 var (
 	file_auth_proto_rawDescOnce sync.Once
@@ -677,20 +773,22 @@ func file_auth_proto_rawDescGZIP() []byte {
 	return file_auth_proto_rawDescData
 }
 
-var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_auth_proto_goTypes = []any{
-	(*AuthResponse)(nil),          // 0: auth.v1.AuthResponse
-	(*User)(nil),                  // 1: auth.v1.User
-	(*RegisterRequest)(nil),       // 2: auth.v1.RegisterRequest
-	(*LoginRequest)(nil),          // 3: auth.v1.LoginRequest
-	(*GoogleLoginRequest)(nil),    // 4: auth.v1.GoogleLoginRequest
-	(*RefreshTokenRequest)(nil),   // 5: auth.v1.RefreshTokenRequest
-	(*LogoutRequest)(nil),         // 6: auth.v1.LogoutRequest
-	(*LogoutResponse)(nil),        // 7: auth.v1.LogoutResponse
-	(*GetMeRequest)(nil),          // 8: auth.v1.GetMeRequest
-	(*GetMeResponse)(nil),         // 9: auth.v1.GetMeResponse
-	(*VerifyAccountRequest)(nil),  // 10: auth.v1.VerifyAccountRequest
-	(*VerifyAccountResponse)(nil), // 11: auth.v1.VerifyAccountResponse
+	(*AuthResponse)(nil),               // 0: auth.v1.AuthResponse
+	(*User)(nil),                       // 1: auth.v1.User
+	(*RegisterRequest)(nil),            // 2: auth.v1.RegisterRequest
+	(*LoginRequest)(nil),               // 3: auth.v1.LoginRequest
+	(*GoogleLoginRequest)(nil),         // 4: auth.v1.GoogleLoginRequest
+	(*RefreshTokenRequest)(nil),        // 5: auth.v1.RefreshTokenRequest
+	(*LogoutRequest)(nil),              // 6: auth.v1.LogoutRequest
+	(*LogoutResponse)(nil),             // 7: auth.v1.LogoutResponse
+	(*GetMeRequest)(nil),               // 8: auth.v1.GetMeRequest
+	(*GetMeResponse)(nil),              // 9: auth.v1.GetMeResponse
+	(*VerifyAccountRequest)(nil),       // 10: auth.v1.VerifyAccountRequest
+	(*VerifyAccountResponse)(nil),      // 11: auth.v1.VerifyAccountResponse
+	(*ResendVerificationRequest)(nil),  // 12: auth.v1.ResendVerificationRequest
+	(*ResendVerificationResponse)(nil), // 13: auth.v1.ResendVerificationResponse
 }
 var file_auth_proto_depIdxs = []int32{
 	1,  // 0: auth.v1.AuthResponse.user:type_name -> auth.v1.User
@@ -702,15 +800,17 @@ var file_auth_proto_depIdxs = []int32{
 	6,  // 6: auth.v1.AuthService.Logout:input_type -> auth.v1.LogoutRequest
 	8,  // 7: auth.v1.AuthService.GetMe:input_type -> auth.v1.GetMeRequest
 	10, // 8: auth.v1.AuthService.VerifyAccount:input_type -> auth.v1.VerifyAccountRequest
-	0,  // 9: auth.v1.AuthService.Register:output_type -> auth.v1.AuthResponse
-	0,  // 10: auth.v1.AuthService.Login:output_type -> auth.v1.AuthResponse
-	0,  // 11: auth.v1.AuthService.GoogleLogin:output_type -> auth.v1.AuthResponse
-	0,  // 12: auth.v1.AuthService.RefreshToken:output_type -> auth.v1.AuthResponse
-	7,  // 13: auth.v1.AuthService.Logout:output_type -> auth.v1.LogoutResponse
-	9,  // 14: auth.v1.AuthService.GetMe:output_type -> auth.v1.GetMeResponse
-	11, // 15: auth.v1.AuthService.VerifyAccount:output_type -> auth.v1.VerifyAccountResponse
-	9,  // [9:16] is the sub-list for method output_type
-	2,  // [2:9] is the sub-list for method input_type
+	12, // 9: auth.v1.AuthService.ResendVerification:input_type -> auth.v1.ResendVerificationRequest
+	0,  // 10: auth.v1.AuthService.Register:output_type -> auth.v1.AuthResponse
+	0,  // 11: auth.v1.AuthService.Login:output_type -> auth.v1.AuthResponse
+	0,  // 12: auth.v1.AuthService.GoogleLogin:output_type -> auth.v1.AuthResponse
+	0,  // 13: auth.v1.AuthService.RefreshToken:output_type -> auth.v1.AuthResponse
+	7,  // 14: auth.v1.AuthService.Logout:output_type -> auth.v1.LogoutResponse
+	9,  // 15: auth.v1.AuthService.GetMe:output_type -> auth.v1.GetMeResponse
+	11, // 16: auth.v1.AuthService.VerifyAccount:output_type -> auth.v1.VerifyAccountResponse
+	13, // 17: auth.v1.AuthService.ResendVerification:output_type -> auth.v1.ResendVerificationResponse
+	10, // [10:18] is the sub-list for method output_type
+	2,  // [2:10] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
 	2,  // [2:2] is the sub-list for extension extendee
 	0,  // [0:2] is the sub-list for field type_name
@@ -727,7 +827,7 @@ func file_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_proto_rawDesc), len(file_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

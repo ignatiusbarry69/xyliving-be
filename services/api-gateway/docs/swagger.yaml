@@ -29,6 +29,13 @@ definitions:
     - email
     - password
     type: object
+  handler.ResendRequest:
+    properties:
+      email:
+        type: string
+    required:
+    - email
+    type: object
   response.ErrorResponse:
     properties:
       code:
@@ -160,6 +167,36 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorResponse'
       summary: Register user
+      tags:
+      - Auth
+  /auth/resend-verification:
+    post:
+      consumes:
+      - application/json
+      description: Resend email verification token if account is not yet verified
+      parameters:
+      - description: Resend verification request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.ResendRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Resend verification email
       tags:
       - Auth
   /auth/verify:

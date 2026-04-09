@@ -23,6 +23,12 @@ func (r *verificationTokenRepository) Create(token *domain.VerificationToken) er
 			expires_at
 		)
 		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (user_id, purpose)
+		DO UPDATE SET
+			token_hash = EXCLUDED.token_hash,
+			expires_at = EXCLUDED.expires_at,
+			used_at = NULL,
+			created_at = now()
 		RETURNING id, created_at
 	`
 
@@ -61,7 +67,7 @@ func (r *verificationTokenRepository) FindValid(hash, purpose string) (*domain.V
 	)
 
 	if err == sql.ErrNoRows {
-		return nil, domain.ErrUserNotFound 
+		return nil, domain.ErrInvalidToken 
 	}
 	if err != nil {
 		return nil, err

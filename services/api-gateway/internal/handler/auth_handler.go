@@ -98,6 +98,41 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	response.JSONSuccess(w, "register successful", dto)
 }
 
+// ResendVerification godoc
+// @Summary Resend verification email
+// @Description Resend email verification token if account is not yet verified
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body ResendRequest true "Resend verification request"
+// @Success 200 {object} response.SuccessResponse
+// @Failure 400 {object} response.ErrorResponse
+// @Failure 429 {object} response.ErrorResponse
+// @Router /auth/resend-verification [post]
+func (h *AuthHandler) ResendVerification(w http.ResponseWriter, r *http.Request) {
+	var req ResendRequest
+
+	if !DecodeAndValidate(w, r, &req) {
+		return
+	}
+
+	res, _ := h.client.Auth.ResendVerification(
+		r.Context(),
+		&authv1.ResendVerificationRequest{
+			Email: req.Email,
+		},
+	)
+
+//	if err != nil {
+//		response.HandleGRPCError(w, err)
+//		return
+//	}
+
+	response.JSONSuccess(w, "If the account exists, a verification email has been sent", map[string]any{
+		"success": res.Success,
+	})
+}
+
 // VerifyAccount godoc
 // @Summary Verify user account
 // @Description Verify email using token

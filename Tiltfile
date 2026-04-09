@@ -21,6 +21,26 @@ k8s_resource(
   labels="infra"
 )
 
+k8s_yaml('./infra/development/k8s/auth-db-statefulset.yaml')
+k8s_resource('auth-postgres', port_forwards=5432, labels="infra")
+
+k8s_yaml('./infra/development/k8s/auth-db-initjob.yaml')
+k8s_resource(
+    'auth-db-init',
+    resource_deps=['auth-postgres'],  # wait for postgres
+    trigger_mode=TRIGGER_MODE_MANUAL,  # don't auto rerun
+    auto_init=False,  # don't run on every tilt up
+    labels="bootstrap"
+)
+
+local_resource(
+    'auth-migrate',
+    cmd='goose -dir ./services/auth-service/migrations postgres "postgres://auth_service:vitomyidol@localhost:5432/auth_db?sslmode=disable" up',
+    resource_deps=['auth-postgres'], 
+    trigger_mode=TRIGGER_MODE_MANUAL,
+    labels="bootstrap"
+)
+
 ### K8s Config ###
 
 # Uncomment to use secrets
@@ -87,7 +107,7 @@ docker_build_with_restart(
 )
 
 k8s_yaml('./infra/development/k8s/auth-service-deployment.yaml')
-k8s_resource('auth-service', resource_deps=['auth-service-compile', 'rabbitmq'], labels="services")
+k8s_resource('auth-service', resource_deps=['auth-service-compile', 'rabbitmq', 'auth-postgres'], labels="services")
 
 ## End of auth Service ###
 

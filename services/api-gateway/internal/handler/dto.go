@@ -10,6 +10,10 @@ type RegisterRequest struct {
 	Password string `json:"password" validate:"required,min=6"`
 }
 
+type ResendRequest struct {
+	Email string `json:"email" validate:"required,email"`
+}
+
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token" validate:"required"`
 }

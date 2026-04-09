@@ -66,8 +66,10 @@ func main() {
 		r.Post("/login", authHandler.Login)
 		r.Post("/register", authHandler.Register)
 		r.Post("/refresh", authHandler.Refresh)
+		r.Post("/resend-verification", authHandler.ResendVerification)
 
-		r.Get("/verify", authHandler.VerifyAccount)
+		r.With(middleware.RateLimiter(rdb, 1, time.Minute)).
+			Post("/resend-verification", authHandler.ResendVerification)
 
 		//protected route
 		r.With(middleware.AuthMiddleware(jwtManager)).

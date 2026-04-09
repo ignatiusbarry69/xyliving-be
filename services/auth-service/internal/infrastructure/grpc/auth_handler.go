@@ -69,12 +69,12 @@ func (h *AuthHandler) Register(
 	req *authv1.RegisterRequest,
 ) (*authv1.AuthResponse, error) {
 
-	user, access, refresh, hashedVerif, exp, err := h.svc.Register(req.Email, req.Password)
+	user, access, refresh, rawVerif, exp, err := h.svc.Register(req.Email, req.Password)
 	if err != nil {
 		return nil, MapServiceErrorToGRPC(err)
 	}
 
-	h.pub.PublishAccountCreated(ctx, user.ID, req.Email, hashedVerif)
+	h.pub.PublishAccountCreated(ctx, user.ID, req.Email, rawVerif)
 	return &authv1.AuthResponse{
 		AccessToken:  access,
 		RefreshToken: refresh,
@@ -84,6 +84,23 @@ func (h *AuthHandler) Register(
 			Email: req.Email,
 			Roles: []string{"user"},
 		},
+	}, nil
+}
+
+func (h *AuthHandler) ResendVerification(
+	ctx context.Context,
+	req *authv1.ResendVerificationRequest,
+) (*authv1.ResendVerificationResponse, error) {
+
+	user, rawVerif, _ := h.svc.ResendVerification(req.Email)
+//	if err != nil {
+//		return nil, MapServiceErrorToGRPC(err)
+//	}
+	if user != nil || rawVerif != "" {
+		h.pub.PublishAccountCreated(ctx, user.ID, req.Email, rawVerif)
+	}
+	return &authv1.ResendVerificationResponse{
+		Success: true,
 	}, nil
 }
 
