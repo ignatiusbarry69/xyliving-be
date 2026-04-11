@@ -36,5 +36,6 @@ func (p *AuthEventPublisher) PublishAccountCreated(ctx context.Context, userID s
 	if err != nil {
 		return err
 	}
+//	return p.rabbitmq.PublishMessage(ctx, contracts.AccountRegistered, messaging.AuthExchange, body)
 	return p.rabbitmq.PublishMessage(ctx, contracts.AccountRegistered, messaging.AuthExchange, body)
 }

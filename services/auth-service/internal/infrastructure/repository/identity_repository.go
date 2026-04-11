@@ -15,7 +15,7 @@ func NewIdentityRepository(db *sql.DB) domain.IdentityRepository {
 
 func (r *identityRepo) Create(identity *domain.Identity) error {
 	query := `
-	INSERT INTO identities (user_id, provider, email, password_hash, email_verified)
+	INSERT INTO identities (user_id, provider, email, password_hash, identity_verified)
 	VALUES ($1, $2, $3, $4, $5)
 	`
 

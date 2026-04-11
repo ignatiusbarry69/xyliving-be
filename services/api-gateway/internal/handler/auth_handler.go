@@ -198,11 +198,11 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		AccessToken:  res.AccessToken,
 		RefreshToken: res.RefreshToken,
 		ExpiresIn:    res.ExpiresIn,
-		User: &UserDTO{
-			ID:    res.User.Id,
-			Email: res.User.Email,
-			Roles: res.User.Roles,
-		},
+//		User: &UserDTO{
+//			ID:    res.User.Id,
+//			Email: res.User.Email,
+//			Roles: res.User.Roles,
+//		},
 	}
 	response.JSONSuccess(w, "token refreshed", dto)
 }

@@ -36,6 +36,11 @@ spec:
                 configMapKeyRef:
                   key: REDIS_ADDR
                   name: app-config
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: auth-jwt-app-secret
+                  key: JWT_SECRET 
 ---
 apiVersion: v1
 kind: Service

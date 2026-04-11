@@ -20,8 +20,8 @@ func NewAuthConsumer(rabbitmq *messaging.RabbitMQ) *authConsumer {
 	}
 }
 
-func (c *authConsumer) Listen(handler *AuthHandler) error {
-	return c.rabbitmq.ConsumeMessages(messaging.ActivateAccountQueue, func(ctx context.Context, msg amqp091.Delivery) error {
+func (c *authConsumer) Listen(handler *AuthHandler) {
+	c.rabbitmq.ConsumeMessages(messaging.ActivateAccountQueue, func(ctx context.Context, msg amqp091.Delivery) error {
 
 		var envelope contracts.AmqpMessage
 
@@ -29,13 +29,17 @@ func (c *authConsumer) Listen(handler *AuthHandler) error {
 			log.Printf("Failed to unmarshal message: %v", err)
 			return err
 		}
-		
-		switch event:=envelope.Event; event {
-		case contracts.AccountRegistered :
-			log.Printf("register account event consumed")
-			handler.HandleUserRegistered(envelope)
+
+		switch envelope.Event {
+		case contracts.AccountRegistered:
+			log.Println("register account event consumed")
+
+			if err := handler.HandleUserRegistered(envelope); err != nil {
+				return err
+			}
+
 		default:
-			log.Printf("unknown event consumed")
+			log.Printf("unknown event: %s", envelope.Event)
 		}
 
 		return nil

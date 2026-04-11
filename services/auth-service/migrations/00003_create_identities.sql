@@ -9,7 +9,7 @@ CREATE TABLE identities (
     email TEXT NOT NULL,
     password_hash TEXT,
 
-    email_verified BOOLEAN NOT NULL DEFAULT false,
+    identity_verified BOOLEAN NOT NULL DEFAULT false,
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 

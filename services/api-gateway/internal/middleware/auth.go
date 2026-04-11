@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"strings"
 	"xyliving-be/services/api-gateway/internal/response"
@@ -23,11 +24,13 @@ func AuthMiddleware(jwtManager *types.JWTManager) func(http.Handler) http.Handle
 				response.JSONError(w, http.StatusUnauthorized,  "missing authorization header", "MISSING_AUTH_HEADER")
 				return
 			}
+			log.Println("auth header: %v",authHeader)
 
 			token := strings.TrimPrefix(authHeader, "Bearer ")
 
 			claims, err := jwtManager.Verify(token)
 			if err != nil {
+				log.Println("ERR verify jwt: %v",err)
 				response.JSONError(w, http.StatusUnauthorized, "invalid or expired token", "BAD_TOKEN")
 				return
 			}

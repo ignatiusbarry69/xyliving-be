@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"time"
 	"xyliving-be/shared/contracts"
 
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -16,6 +17,7 @@ const (
 type RabbitMQ struct {
 	conn    *amqp.Connection
 	channel *amqp.Channel
+	url     string
 }
 
 func NewRabbitMQ(uri string) (*RabbitMQ, error) {
@@ -33,6 +35,7 @@ func NewRabbitMQ(uri string) (*RabbitMQ, error) {
 	rmq := &RabbitMQ{
 		conn:    conn,
 		channel: ch,
+		url:	uri,
 	}
 
 	if err := rmq.setupExchangesAndQueues(); err != nil {
@@ -46,26 +49,37 @@ func NewRabbitMQ(uri string) (*RabbitMQ, error) {
 
 type MessageHandler func(context.Context, amqp.Delivery) error
 
-func (r *RabbitMQ) ConsumeMessages(queueName string, handler MessageHandler) error {
-	// Set prefetch count to 1 for fair dispatch
-	// This tells RabbitMQ not to give more than one message to a service at a time.
-	// The worker will only get the next message after it has acknowledged the previous one.
-	err := r.channel.Qos(
-		1,     // prefetchCount: Limit to 1 unacknowledged message per consumer
-		0,     // prefetchSize: No specific limit on message size
-		false, // global: Apply prefetchCount to each consumer individually
-	)
-	if err != nil {
-		return fmt.Errorf("failed to set QoS: %v", err)
+func (r *RabbitMQ) ConsumeMessages(queueName string, handler MessageHandler) {
+	go func() {
+		for {
+			err := r.consumeLoop(queueName, handler)
+			log.Println("⚠️ consumer stopped, retrying...", err)
+
+			time.Sleep(3 * time.Second)
+		}
+	}()
+}
+
+func (r *RabbitMQ) consumeLoop(queueName string, handler MessageHandler) error {
+	if r.conn == nil || r.conn.IsClosed() || r.channel == nil {
+		if err := r.reconnect(); err != nil {
+			return err
+		}
 	}
+
+	err := r.channel.Qos(1, 0, false)
+	if err != nil {
+		return err
+	}
+
 	msgs, err := r.channel.Consume(
-		queueName, // queue
-		"",        // consumer
-		false,      // auto-ack
-		false,     // exclusive
-		false,     // no-local
-		false,     // no-wait
-		nil,       // args
+		queueName,
+		"",
+		false,
+		false,
+		false,
+		false,
+		nil,
 	)
 	if err != nil {
 		return err
@@ -73,45 +87,83 @@ func (r *RabbitMQ) ConsumeMessages(queueName string, handler MessageHandler) err
 
 	ctx := context.Background()
 
-	go func() {
-		for msg := range msgs {
-			log.Printf("Received a message: %s", msg.Body)
-
-			if err := handler(ctx, msg); err != nil {
-								log.Printf("ERROR: Failed to handle message: %v. Message body: %s", err, msg.Body)
-				// Nack the message. Set requeue to false to avoid immediate redelivery loops.
-				// Consider a dead-letter exchange (DLQ) or a more sophisticated retry mechanism for production.
-				if nackErr := msg.Nack(false, false); nackErr != nil {
-					log.Printf("ERROR: Failed to Nack message: %v", nackErr)
-				}
-				
-				// Continue to the next message
-				continue
-			}
-
-			// Only Ack if the handler succeeds
-			if ackErr := msg.Ack(false); ackErr != nil {
-				log.Printf("ERROR: Failed to Ack message: %v. Message body: %s", ackErr, msg.Body)
-			}
+	for msg := range msgs {
+		if err := handler(ctx, msg); err != nil {
+			log.Printf("ERROR handling message: %v", err)
+			_ = msg.Nack(false, false)
+			continue
 		}
-	}()
 
-	return nil
+		_ = msg.Ack(false)
+	}
+
+	return fmt.Errorf("consumer channel closed")
 }
 
+func (r *RabbitMQ) reconnect() error {
+	conn, err := amqp.Dial(r.url)
+	if err != nil {
+		return err
+	}
+
+	ch, err := conn.Channel()
+	if err != nil {
+		conn.Close()
+		return err
+	}
+
+	r.conn = conn
+	r.channel = ch
+	if err := r.setupExchangesAndQueues(); err != nil {
+		return err
+	}
+	log.Println("✅ RabbitMQ reconnected")
+	return nil
+}
 func (r *RabbitMQ) PublishMessage(ctx context.Context, routingKey string, exchange string, message []byte) error {
-	return r.channel.PublishWithContext(ctx,
-		exchange,      // exchange
-		routingKey, // routing key
-		false,   // mandatory
-		false,   // immediate
+	if r.conn == nil || r.conn.IsClosed() || r.channel == nil {
+		if err := r.reconnect(); err != nil {
+			return err
+		}
+	}
+
+	err := r.channel.PublishWithContext(
+		ctx,
+		exchange,
+		routingKey,
+		false,
+		false,
 		amqp.Publishing{
 			ContentType:  "application/json",
 			Body:         message,
 			DeliveryMode: amqp.Persistent,
-		})
-}
+		},
+	)
 
+	if err != nil {
+		log.Println("⚠️ publish failed, reconnecting...", err)
+
+		if err := r.reconnect(); err != nil {
+			return err
+		}
+
+		// retry once
+		return r.channel.PublishWithContext(
+			ctx,
+			exchange,
+			routingKey,
+			false,
+			false,
+			amqp.Publishing{
+				ContentType:  "application/json",
+				Body:         message,
+				DeliveryMode: amqp.Persistent,
+			},
+		)
+	}
+
+	return nil
+}
 func (r *RabbitMQ) setupExchangesAndQueues() error {
 err := r.channel.ExchangeDeclare(
 		AuthExchange, // name

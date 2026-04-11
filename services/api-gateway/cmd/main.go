@@ -11,6 +11,7 @@ package main
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"os"
 	"os/signal"
@@ -36,6 +37,7 @@ func main() {
 	cfg := config.Load()
 	rdb := redis.NewRedis(cfg.RedisAddr)
 	jwtSecret := cfg.JWTSecret
+	log.Println("JWTscrt: %v",jwtSecret)
 	jwtManager := types.NewJWTManager(jwtSecret)
 	clients := grpcclient.NewClients()
 	authHandler := handler.NewAuthHandler(clients)
@@ -68,7 +70,9 @@ func main() {
 		r.Post("/refresh", authHandler.Refresh)
 		r.Post("/resend-verification", authHandler.ResendVerification)
 
-		r.With(middleware.RateLimiter(rdb, 1, time.Minute)).
+		r.Get("/verify", authHandler.VerifyAccount)
+
+		r.With(middleware.RateLimiter(rdb, 2, time.Minute)).
 			Post("/resend-verification", authHandler.ResendVerification)
 
 		//protected route

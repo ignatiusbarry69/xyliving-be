@@ -39,9 +39,7 @@ func main() {
 
 	consumer := events.NewAuthConsumer(rabbitmq)
 	go func() {
-		if err := consumer.Listen(authHandler); err != nil {
-			log.Fatalf("Failed to listen to the message: %v", err)
-		}
+		consumer.Listen(authHandler) 
 	}()
 
 	<-ctx.Done()

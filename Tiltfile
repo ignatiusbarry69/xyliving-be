@@ -34,13 +34,22 @@ k8s_resource(
 )
 
 local_resource(
-    'auth-migrate',
+    'auth-migrate-up',
     cmd='goose -dir ./services/auth-service/migrations postgres "postgres://auth_service:vitomyidol@localhost:5432/auth_db?sslmode=disable" up',
     resource_deps=['auth-postgres'], 
     trigger_mode=TRIGGER_MODE_MANUAL,
+    auto_init=False,  # don't run on every tilt up
     labels="bootstrap"
 )
 
+local_resource(
+    'auth-migrate-down',
+    cmd='goose -dir ./services/auth-service/migrations postgres "postgres://auth_service:vitomyidol@localhost:5432/auth_db?sslmode=disable" down-to 0',
+    resource_deps=['auth-postgres'], 
+    trigger_mode=TRIGGER_MODE_MANUAL,
+    auto_init=False,  # don't run on every tilt up
+    labels="bootstrap"
+)
 ### K8s Config ###
 
 # Uncomment to use secrets
