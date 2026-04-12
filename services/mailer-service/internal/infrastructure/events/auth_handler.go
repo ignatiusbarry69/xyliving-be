@@ -3,15 +3,19 @@ package events
 import (
 	"encoding/json"
 	"fmt"
+	"xyliving-be/services/mailer-service/internal/service"
 	"xyliving-be/shared/contracts"
 	"xyliving-be/shared/messaging"
 )
 
 type AuthHandler struct{
+	s *service.MailerService
 }
 
-func NewAuthHandler() *AuthHandler {
-	return &AuthHandler{}
+func NewAuthHandler(s *service.MailerService) *AuthHandler {
+	return &AuthHandler{
+		s: s,	
+	}
 }
 
 func (h *AuthHandler) HandleUserRegistered(envelope contracts.AmqpMessage) error {
@@ -30,7 +34,9 @@ func (h *AuthHandler) HandleUserRegistered(envelope contracts.AmqpMessage) error
 
 	// 🔥 simulate sending email
 	fmt.Println("📧 Send email to:", payload.Email)
-	fmt.Println("🔗 Activation token:", payload.ActivationToken)
+	fmt.Println("🔗 Activation token:", payload.Token)
+
+	h.s.SendVerificationEmail(payload.Email, payload.Token)
 
 	return nil
 }
@@ -51,7 +57,9 @@ func (h *AuthHandler) HandleResetPassword(envelope contracts.AmqpMessage) error 
 
 	// 🔥 simulate sending email
 	fmt.Println("📧 Send email to:", payload.Email)
-	fmt.Println("🔗 Reset password token:", payload.ActivationToken)
+	fmt.Println("🔗 Reset password token:", payload.Token)
+
+	h.s.SendPasswordReset(payload.Email, payload.Token)
 
 	return nil
 }

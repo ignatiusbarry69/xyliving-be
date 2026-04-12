@@ -8,6 +8,8 @@ import (
 	"syscall"
 	"xyliving-be/services/mailer-service/internal/config"
 	"xyliving-be/services/mailer-service/internal/infrastructure/events"
+	"xyliving-be/services/mailer-service/internal/service"
+	"xyliving-be/services/mailer-service/internal/infrastructure/smtp"
 	"xyliving-be/shared/messaging"
 )
 
@@ -17,7 +19,15 @@ func main() {
 	rabbitURL := cfg.MqUrl
 	log.Printf("rmqurl: "+rabbitURL)
 	
-	authHandler := events.NewAuthHandler()
+	smtpClient := smtp.NewSMTPClient(
+		"smtp.gmail.com",
+		465,
+		cfg.SmtpUsername,
+		cfg.SmtpPassword,
+		cfg.SmtpFrom,
+	)
+	mailService := service.NewMailerService(smtpClient,cfg.FeUrl)
+	authHandler := events.NewAuthHandler(mailService)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

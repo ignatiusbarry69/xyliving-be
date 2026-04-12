@@ -24,7 +24,7 @@ func (p *AuthEventPublisher) PublishAccountCreated(ctx context.Context, userID s
 	payload := messaging.SendTokenViaEmail{
 		UserID:          userID,
 		Email:           email,
-		ActivationToken: token,
+		Token: token,
 	}
 
 	event := contracts.AmqpMessage{
@@ -46,7 +46,7 @@ func (p *AuthEventPublisher) PublishResetPasswordRequest(ctx context.Context, us
 	payload := messaging.SendTokenViaEmail{
 		UserID:          userID,
 		Email:           email,
-		ActivationToken: token,
+		Token: token,
 	}
 
 	event := contracts.AmqpMessage{

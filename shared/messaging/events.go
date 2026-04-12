@@ -8,5 +8,5 @@ const (
 type SendTokenViaEmail struct {
 	UserID          string `json:"user_id"`
 	Email           string `json:"email"`
-	ActivationToken string `json:"activation_token"`
+	Token string `json:"token"`
 }
