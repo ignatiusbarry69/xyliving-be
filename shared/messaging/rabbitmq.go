@@ -179,8 +179,9 @@ err := r.channel.ExchangeDeclare(
 	}
 
 	if err := r.declareAndBindQueue(
-		ActivateAccountQueue, 
+		TriggerMailerQueue, 
 		[]string{
+			contracts.ResetPassword,
 			contracts.AccountRegistered,
 		},
 		AuthExchange,

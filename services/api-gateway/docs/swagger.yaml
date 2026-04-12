@@ -199,6 +199,36 @@ paths:
       summary: Resend verification email
       tags:
       - Auth
+  /auth/reset-password:
+    post:
+      consumes:
+      - application/json
+      description: Send reset password Url if email valid
+      parameters:
+      - description: Request reset password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.ResendRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Request reset password
+      tags:
+      - Auth
   /auth/verify:
     get:
       description: Verify email using token

@@ -69,6 +69,7 @@ func main() {
 		r.Post("/register", authHandler.Register)
 		r.Post("/refresh", authHandler.Refresh)
 		r.Post("/resend-verification", authHandler.ResendVerification)
+		r.Post("/reset-password", authHandler.ResetPassword)
 
 		r.Get("/verify", authHandler.VerifyAccount)
 

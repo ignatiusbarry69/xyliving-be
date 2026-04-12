@@ -92,12 +92,26 @@ func (h *AuthHandler) ResendVerification(
 	req *authv1.ResendVerificationRequest,
 ) (*authv1.ResendVerificationResponse, error) {
 
-	user, rawVerif, _ := h.svc.ResendVerification(req.Email)
+	user, rawVerif, _ := h.svc.EmailVerification(req.Email)
 //	if err != nil {
 //		return nil, MapServiceErrorToGRPC(err)
 //	}
 	if user != nil || rawVerif != "" {
 		h.pub.PublishAccountCreated(ctx, user.ID, req.Email, rawVerif)
+	}
+	return &authv1.ResendVerificationResponse{
+		Success: true,
+	}, nil
+}
+
+func (h *AuthHandler) ResetPassword(
+	ctx context.Context,
+	req *authv1.ResendVerificationRequest,
+) (*authv1.ResendVerificationResponse, error) {
+
+	user, rawVerif, _ := h.svc.ResetPassword(req.Email)
+	if user != nil || rawVerif != "" {
+		h.pub.PublishResetPasswordRequest(ctx, user.ID, req.Email, rawVerif)
 	}
 	return &authv1.ResendVerificationResponse{
 		Success: true,

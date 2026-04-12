@@ -10,7 +10,8 @@ type AmqpMessage struct {
 // Routing keys - using consistent event/command patterns
 const (
 
-	AccountRegistered = "auth.account.registered"
+	AccountRegistered = "auth.account.event.registered"
+	ResetPassword = "auth.account.cmd.reset_password"
 	// Trip events (trip.event.*)
 //	TripEventCreated             = "trip.event.created"
 //	TripEventDriverAssigned      = "trip.event.driver_assigned"

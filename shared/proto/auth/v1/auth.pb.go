@@ -617,7 +617,7 @@ func (x *VerifyAccountResponse) GetSuccess() bool {
 }
 
 // =========================
-// Verify Account
+// Send email regis & reset pw
 // =========================
 type ResendVerificationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -707,6 +707,113 @@ func (x *ResendVerificationResponse) GetSuccess() bool {
 	return false
 }
 
+// =========================
+// Update Password
+// =========================
+type UpdatePasswordRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	NewPassword   string                 `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	Token         string                 `protobuf:"bytes,3,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdatePasswordRequest) Reset() {
+	*x = UpdatePasswordRequest{}
+	mi := &file_auth_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdatePasswordRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdatePasswordRequest) ProtoMessage() {}
+
+func (x *UpdatePasswordRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdatePasswordRequest.ProtoReflect.Descriptor instead.
+func (*UpdatePasswordRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UpdatePasswordRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *UpdatePasswordRequest) GetNewPassword() string {
+	if x != nil {
+		return x.NewPassword
+	}
+	return ""
+}
+
+func (x *UpdatePasswordRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type UpdatePasswordResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdatePasswordResponse) Reset() {
+	*x = UpdatePasswordResponse{}
+	mi := &file_auth_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdatePasswordResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdatePasswordResponse) ProtoMessage() {}
+
+func (x *UpdatePasswordResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdatePasswordResponse.ProtoReflect.Descriptor instead.
+func (*UpdatePasswordResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *UpdatePasswordResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
 var File_auth_proto protoreflect.FileDescriptor
 
 const file_auth_proto_rawDesc = "" +
@@ -750,7 +857,13 @@ const file_auth_proto_rawDesc = "" +
 	"\x19ResendVerificationRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\"6\n" +
 	"\x1aResendVerificationResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\xab\x04\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"f\n" +
+	"\x15UpdatePasswordRequest\x12\x14\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email\x12!\n" +
+	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\x12\x14\n" +
+	"\x05token\x18\x03 \x01(\tR\x05token\"2\n" +
+	"\x16UpdatePasswordResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\xd8\x05\n" +
 	"\vAuthService\x12;\n" +
 	"\bRegister\x12\x18.auth.v1.RegisterRequest\x1a\x15.auth.v1.AuthResponse\x125\n" +
 	"\x05Login\x12\x15.auth.v1.LoginRequest\x1a\x15.auth.v1.AuthResponse\x12A\n" +
@@ -759,7 +872,9 @@ const file_auth_proto_rawDesc = "" +
 	"\x06Logout\x12\x16.auth.v1.LogoutRequest\x1a\x17.auth.v1.LogoutResponse\x126\n" +
 	"\x05GetMe\x12\x15.auth.v1.GetMeRequest\x1a\x16.auth.v1.GetMeResponse\x12N\n" +
 	"\rVerifyAccount\x12\x1d.auth.v1.VerifyAccountRequest\x1a\x1e.auth.v1.VerifyAccountResponse\x12]\n" +
-	"\x12ResendVerification\x12\".auth.v1.ResendVerificationRequest\x1a#.auth.v1.ResendVerificationResponseB\x1dZ\x1bshared/proto/auth/v1;authv1b\x06proto3"
+	"\x12ResendVerification\x12\".auth.v1.ResendVerificationRequest\x1a#.auth.v1.ResendVerificationResponse\x12X\n" +
+	"\rResetPassword\x12\".auth.v1.ResendVerificationRequest\x1a#.auth.v1.ResendVerificationResponse\x12Q\n" +
+	"\x0eUpdatePassword\x12\x1e.auth.v1.UpdatePasswordRequest\x1a\x1f.auth.v1.UpdatePasswordResponseB\x1dZ\x1bshared/proto/auth/v1;authv1b\x06proto3"
 
 var (
 	file_auth_proto_rawDescOnce sync.Once
@@ -773,7 +888,7 @@ func file_auth_proto_rawDescGZIP() []byte {
 	return file_auth_proto_rawDescData
 }
 
-var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_auth_proto_goTypes = []any{
 	(*AuthResponse)(nil),               // 0: auth.v1.AuthResponse
 	(*User)(nil),                       // 1: auth.v1.User
@@ -789,6 +904,8 @@ var file_auth_proto_goTypes = []any{
 	(*VerifyAccountResponse)(nil),      // 11: auth.v1.VerifyAccountResponse
 	(*ResendVerificationRequest)(nil),  // 12: auth.v1.ResendVerificationRequest
 	(*ResendVerificationResponse)(nil), // 13: auth.v1.ResendVerificationResponse
+	(*UpdatePasswordRequest)(nil),      // 14: auth.v1.UpdatePasswordRequest
+	(*UpdatePasswordResponse)(nil),     // 15: auth.v1.UpdatePasswordResponse
 }
 var file_auth_proto_depIdxs = []int32{
 	1,  // 0: auth.v1.AuthResponse.user:type_name -> auth.v1.User
@@ -801,16 +918,20 @@ var file_auth_proto_depIdxs = []int32{
 	8,  // 7: auth.v1.AuthService.GetMe:input_type -> auth.v1.GetMeRequest
 	10, // 8: auth.v1.AuthService.VerifyAccount:input_type -> auth.v1.VerifyAccountRequest
 	12, // 9: auth.v1.AuthService.ResendVerification:input_type -> auth.v1.ResendVerificationRequest
-	0,  // 10: auth.v1.AuthService.Register:output_type -> auth.v1.AuthResponse
-	0,  // 11: auth.v1.AuthService.Login:output_type -> auth.v1.AuthResponse
-	0,  // 12: auth.v1.AuthService.GoogleLogin:output_type -> auth.v1.AuthResponse
-	0,  // 13: auth.v1.AuthService.RefreshToken:output_type -> auth.v1.AuthResponse
-	7,  // 14: auth.v1.AuthService.Logout:output_type -> auth.v1.LogoutResponse
-	9,  // 15: auth.v1.AuthService.GetMe:output_type -> auth.v1.GetMeResponse
-	11, // 16: auth.v1.AuthService.VerifyAccount:output_type -> auth.v1.VerifyAccountResponse
-	13, // 17: auth.v1.AuthService.ResendVerification:output_type -> auth.v1.ResendVerificationResponse
-	10, // [10:18] is the sub-list for method output_type
-	2,  // [2:10] is the sub-list for method input_type
+	12, // 10: auth.v1.AuthService.ResetPassword:input_type -> auth.v1.ResendVerificationRequest
+	14, // 11: auth.v1.AuthService.UpdatePassword:input_type -> auth.v1.UpdatePasswordRequest
+	0,  // 12: auth.v1.AuthService.Register:output_type -> auth.v1.AuthResponse
+	0,  // 13: auth.v1.AuthService.Login:output_type -> auth.v1.AuthResponse
+	0,  // 14: auth.v1.AuthService.GoogleLogin:output_type -> auth.v1.AuthResponse
+	0,  // 15: auth.v1.AuthService.RefreshToken:output_type -> auth.v1.AuthResponse
+	7,  // 16: auth.v1.AuthService.Logout:output_type -> auth.v1.LogoutResponse
+	9,  // 17: auth.v1.AuthService.GetMe:output_type -> auth.v1.GetMeResponse
+	11, // 18: auth.v1.AuthService.VerifyAccount:output_type -> auth.v1.VerifyAccountResponse
+	13, // 19: auth.v1.AuthService.ResendVerification:output_type -> auth.v1.ResendVerificationResponse
+	13, // 20: auth.v1.AuthService.ResetPassword:output_type -> auth.v1.ResendVerificationResponse
+	15, // 21: auth.v1.AuthService.UpdatePassword:output_type -> auth.v1.UpdatePasswordResponse
+	12, // [12:22] is the sub-list for method output_type
+	2,  // [2:12] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
 	2,  // [2:2] is the sub-list for extension extendee
 	0,  // [0:2] is the sub-list for field type_name
@@ -827,7 +948,7 @@ func file_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_proto_rawDesc), len(file_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

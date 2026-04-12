@@ -21,7 +21,7 @@ func NewAuthConsumer(rabbitmq *messaging.RabbitMQ) *authConsumer {
 }
 
 func (c *authConsumer) Listen(handler *AuthHandler) {
-	c.rabbitmq.ConsumeMessages(messaging.ActivateAccountQueue, func(ctx context.Context, msg amqp091.Delivery) error {
+	c.rabbitmq.ConsumeMessages(messaging.TriggerMailerQueue, func(ctx context.Context, msg amqp091.Delivery) error {
 
 		var envelope contracts.AmqpMessage
 
@@ -37,7 +37,11 @@ func (c *authConsumer) Listen(handler *AuthHandler) {
 			if err := handler.HandleUserRegistered(envelope); err != nil {
 				return err
 			}
-
+		case contracts.ResetPassword:
+			log.Println("reset password command consumed")
+			if err := handler.HandleResetPassword(envelope); err != nil {
+				return err
+			}
 		default:
 			log.Printf("unknown event: %s", envelope.Event)
 		}

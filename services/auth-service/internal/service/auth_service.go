@@ -114,7 +114,7 @@ func (s *AuthService) RefreshToken(refreshToken string) (string, string, int64, 
 	return s.issueTokens(rt.UserID, roles)
 }
 
-func (s *AuthService) ResendVerification(email string) (*domain.User, string, error) {
+func (s *AuthService) EmailVerification(email string) (*domain.User, string, error) {
 	// 1. check existing
 	existing, _ := s.identityRepo.FindByEmail("local", email)
 	if existing == nil {//TODO add log jaeger here
@@ -139,6 +139,42 @@ func (s *AuthService) ResendVerification(email string) (*domain.User, string, er
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 	})
 	if err != nil {
+		return nil, "", nil
+	}
+
+	return user, rawVerif, nil
+}
+
+func (s *AuthService) ResetPassword(email string) (*domain.User, string, error) {
+	log.Printf("reset pawwrod")
+	// 1. check existing
+	existing, _ := s.identityRepo.FindByEmail("local", email)
+	if existing == nil {//TODO add log jaeger here
+		return nil, "", nil
+	}
+
+	user, _ := s.userRepo.GetByID(existing.UserID)
+//	if user.Status != domain.UserStatusInactive {
+//	log.Printf("user inactive")
+//		return nil, "", nil
+//	}
+	// 6. generate verification token
+	rawVerif, hashedVerif, err := types.GenerateVerificationToken()
+	if err != nil {
+	log.Printf("fail generate token")
+		return nil, "", nil
+	}
+
+	// 7. store token (HASH ONLY)
+	err = s.verificationRepo.Create(&domain.VerificationToken{
+		UserID:    user.ID,
+		TokenHash: hashedVerif,
+		Purpose:   "reset_password",
+		ExpiresAt: time.Now().Add(24 * time.Hour),
+	})
+	if err != nil {
+
+	log.Printf("fail create token")
 		return nil, "", nil
 	}
 

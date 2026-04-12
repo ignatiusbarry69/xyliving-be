@@ -20,6 +20,8 @@ service AuthService {
 
   rpc VerifyAccount(VerifyAccountRequest) returns (VerifyAccountResponse);
   rpc ResendVerification(ResendVerificationRequest) returns (ResendVerificationResponse);
+  rpc ResetPassword(ResendVerificationRequest) returns (ResendVerificationResponse);
+  rpc UpdatePassword(UpdatePasswordRequest) returns (UpdatePasswordResponse);
 }
 
 // =========================
@@ -118,12 +120,25 @@ message VerifyAccountResponse {
 }
 
 // =========================
-// Verify Account
+// Send email regis & reset pw
 // =========================
 message ResendVerificationRequest{
   string email = 1;
 }
 
 message ResendVerificationResponse{
+  bool success = 1;
+}
+
+// =========================
+// Update Password
+// =========================
+message UpdatePasswordRequest{
+  string email = 1;
+  string new_password = 2;
+  string token = 3;
+}
+
+message UpdatePasswordResponse{
   bool success = 1;
 }
