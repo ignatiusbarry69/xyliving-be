@@ -26,9 +26,10 @@ func (s *MailerService) SendVerificationEmail(email, token string) error {
 	body := fmt.Sprintf(`
 		<h1>Verify your account</h1>
 		<p>Click below:</p>
-		<a href="%s">Verify Account</a>
+		<p>%s</p>
 	`, link)
 
+		//<a href="%s">Verify Account</a>
 	return s.client.Send(email, "Verify your account", body)
 }
 
